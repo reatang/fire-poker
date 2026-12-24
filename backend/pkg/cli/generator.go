@@ -110,10 +110,11 @@ func buildGeneratorUserPrompt(p GenerateParams) string {
 		"--help output:\n```\n" + clampGeneratorHelpText(p.HelpText) + "\n```"
 }
 
-// clampGeneratorHelpText trims oversized help output so the model prompt stays responsive on verbose CLIs.
+// clampGeneratorHelpText trims oversized help output, counted in characters rather than bytes, so the model prompt stays responsive on verbose CLIs.
 func clampGeneratorHelpText(helpText string) string {
 	trimmed := strings.TrimSpace(helpText)
-	if len(trimmed) <= maxGeneratorHelpChars {
+	runes := []rune(trimmed)
+	if len(runes) <= maxGeneratorHelpChars {
 		return trimmed
 	}
 
@@ -123,13 +124,13 @@ func clampGeneratorHelpText(helpText string) string {
 	if tailLen < 0 {
 		tailLen = 0
 	}
-	if headLen > len(trimmed) {
-		headLen = len(trimmed)
+	if headLen > len(runes) {
+		headLen = len(runes)
 	}
-	start := trimmed[:headLen]
+	start := string(runes[:headLen])
 	end := ""
-	if tailLen > 0 && tailLen < len(trimmed)-headLen {
-		end = trimmed[len(trimmed)-tailLen:]
+	if tailLen > 0 && tailLen < len(runes)-headLen {
+		end = string(runes[len(runes)-tailLen:])
 	}
 	return start + omittedMarker + end
 }

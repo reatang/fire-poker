@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 // TestGenerateParsesManifestAndOverridesExecutable verifies generated JSON is parsed and the executable is caller-controlled.
@@ -155,6 +156,26 @@ func TestBuildGeneratorUserPromptTruncatesVerboseHelp(t *testing.T) {
 	}
 	if !strings.Contains(prompt, "[help output truncated]") {
 		t.Fatalf("expected prompt to contain truncation marker: %q", prompt)
+	}
+}
+
+// TestClampGeneratorHelpTextCountsCharacters verifies multi-byte help text is cut between characters at both ends.
+func TestClampGeneratorHelpTextCountsCharacters(t *testing.T) {
+	fits := strings.Repeat("中", maxGeneratorHelpChars)
+	if got := clampGeneratorHelpText(fits); got != fits {
+		t.Fatalf("expected text at the limit to stay unchanged, got %d bytes, want %d", len(got), len(fits))
+	}
+
+	// The ASCII letters at both ends keep byte offsets off a character boundary.
+	got := clampGeneratorHelpText("a" + strings.Repeat("中", maxGeneratorHelpChars) + "b")
+	if !utf8.ValidString(got) || strings.ContainsRune(got, utf8.RuneError) {
+		t.Fatal("expected clamped text to contain only whole characters")
+	}
+	if n := utf8.RuneCountInString(got); n != maxGeneratorHelpChars {
+		t.Fatalf("got %d characters, want %d", n, maxGeneratorHelpChars)
+	}
+	if !strings.HasPrefix(got, "a中") || !strings.HasSuffix(got, "中b") || !strings.Contains(got, "[help output truncated]") {
+		t.Fatal("expected clamped text to keep the head, marker and tail")
 	}
 }
 
