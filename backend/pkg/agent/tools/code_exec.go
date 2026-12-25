@@ -95,11 +95,7 @@ func CodeExecMeta() ToolMeta {
 		FormatPurpose: func(args json.RawMessage) string {
 			var input codeExecInput
 			_ = json.Unmarshal(args, &input)
-			preview := input.Code
-			if len(preview) > 100 {
-				preview = preview[:100] + "..."
-			}
-			return fmt.Sprintf("Execute %s code:\n%s", input.Language, preview)
+			return fmt.Sprintf("Execute %s code:\n%s", input.Language, truncateText(input.Code, 100))
 		},
 	}
 }

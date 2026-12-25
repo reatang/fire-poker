@@ -173,10 +173,7 @@ func extractMainText(htmlStr string) string {
 		content = strings.TrimSpace(extractText(doc))
 	}
 
-	if len(content) > maxTextLength {
-		content = content[:maxTextLength] + "..."
-	}
-	return content
+	return truncateText(content, maxTextLength)
 }
 
 // --- Markdown conversion ---
@@ -191,11 +188,7 @@ func toMarkdown(htmlStr string) string {
 	}
 	var sb strings.Builder
 	renderMarkdownNode(doc, &sb)
-	result := strings.TrimSpace(sb.String())
-	if len(result) > maxMarkdownLength {
-		result = result[:maxMarkdownLength] + "..."
-	}
-	return result
+	return truncateText(strings.TrimSpace(sb.String()), maxMarkdownLength)
 }
 
 func renderMarkdownNode(n *htmlNode, sb *strings.Builder) {
@@ -315,10 +308,7 @@ func webFetchFunc(ctx context.Context, input webFetchInput) (webFetchOutput, err
 
 	// Non-HTML responses (JSON, plain text, markdown) are returned directly.
 	if !strings.Contains(contentType, "text/html") {
-		if len(body) > maxMarkdownLength {
-			body = body[:maxMarkdownLength] + "..."
-		}
-		return webFetchOutput{URL: input.URL, Content: body}, nil
+		return webFetchOutput{URL: input.URL, Content: truncateText(body, maxMarkdownLength)}, nil
 	}
 
 	var content string
